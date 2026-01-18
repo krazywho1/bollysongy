@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bollywood Reel Maker 15s</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&family=Rozha+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF512F;
+            --secondary: #DD2476;
+            --gold: #FFD700;
+            --dark: #0f0c29;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Phone Container */
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 850px;
+            background: black;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 450px) {
+            .app-container {
+                border-radius: 40px;
+                height: 90vh;
+                border: 8px solid #333;
+            }
+        }
+
+        /* Visualizer Canvas */
+        #visualizer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.8;
+        }
+
+        /* Lyrics Overlay */
+        .lyrics-container {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 5;
+            width: 90%;
+            pointer-events: none;
+        }
+
+        .lyrics-text {
+            font-family: 'Rozha One', serif;
+            font-size: 2.5rem;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            background: linear-gradient(to right, #fff, #fceabb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            line-height: 1.2;
+        }
+
+        .lyrics-text.active {
+            opacity: 1;
+        }
+
+        /* UI Controls Layer */
+        .ui-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 10;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            padding: 20px;
+            padding-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 12px;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="text"]::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        input[type="range"] {
+            width: 60%;
+            accent-color: var(--primary);
+            height: 4px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 15px rgba(221, 36, 118, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+        }
+
+        .btn-export {
+            background: var(--gold);
+            color: black;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Header/Timer */
+        .timer-badge {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 6;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            background: red;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+            display: none;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Theme Selector */
+        .theme-chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .chip {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.1);
+            font-size: 0.75rem;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .chip.active {
+            background: var(--primary);
+            border-color: white;
+        }
+
+        .notification {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(46, 204, 113, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 20;
+            transform: translateX(150%);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 0.9rem;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <canvas id="visualizer"></canvas>
+
+    <div class="lyrics-container">
+        <div class="lyrics-text" id="lyricsDisplay"></div>
+    </div>
+
+    <div class="timer-badge">
+        <div class="rec-dot" id="recDot"></div>
+        <span id="timerDisplay">00:15</span>
+    </div>
+
+    <div class="notification" id="notification">Clip Ready! Screen Record to Save.</div>
+
+    <div class="ui-layer">
+        <!-- Theme Selector -->
+        <div class="control-group">
+            <div style="font-size: 0.8rem; margin-bottom: 8px; opacity: 0.7;">VIBE</div>
+            <div class="theme-chips">
+                <div class="chip active" onclick="setScale('romantic')">Romantic</div>
+                <div class="chip" onclick="setScale('party')">Desi Party</div>
+                <div class="chip" onclick="setScale('sad')">Sad Boyz</div>
+                <div class="chip" onclick="setScale('lofi')">Lo-Fi</div>
+            </div>
+        </div>
+
+        <!-- Lyrics Input -->
+        <div class="control-group">
+            <div style="font-size: 0.8rem; margin-bottom: 8px; opacity: 0.7;">LYRICS (Split with | for beats)</div>
+            <input type="text" id="lyricsInput" placeholder="Tu hi re | Baby one time | Aayi nazar..." value="Lahenge kya | Labon ko | Touch ke">
+        </div>
+
+        <!-- Controls -->
+        <div class="control-group">
+            <div class="sliders">
+                <div class="slider-row">
+                    <span>BPM: <span id="bpmVal">100</span></span>
+                    <input type="range" id="bpmSlider" min="60" max="140" value="100">
+                </div>
+                <div class="slider-row">
+                    <span>REVERB: <span id="reverbVal">30</span>%</span>
+                    <input type="range" id="reverbSlider" min="0" max="100" value="30">
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-outline" id="stopBtn">Stop</button>
+            <button class="btn btn-primary" id="playBtn">▶ Generate 15s</button>
+        </div>
+        
+        <button class="btn btn-export" onclick="showExportTip()">📸 How to Save</button>
+    </div>
+</div>
+
+<script>
+    // --- Audio Context & State ---
+    let audioCtx;
+    let isPlaying = false;
+    let current16thNote = 0;
+    let nextNoteTime = 0.0;
+    let timerID;
+    let lookahead = 25.0;
+    let scheduleAheadTime = 0.1;
+    let bpm = 100;
+    let duration = 15; // seconds
+    let startTime = 0;
+    let currentScale = 'romantic';
+    let reverbVal = 0.3;
+
+    // DOM Elements
+    const playBtn = document.getElementById('playBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const bpmSlider = document.getElementById('bpmSlider');
+    const reverbSlider = document.getElementById('reverbSlider');
+    const bpmVal = document.getElementById('bpmVal');
+    const reverbValDisplay = document.getElementById('reverbVal');
+    const lyricsInput = document.getElementById('lyricsInput');
+    const lyricsDisplay = document.getElementById('lyricsDisplay');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const recDot = document.getElementById('recDot');
+    const notification = document.getElementById('notification');
+
+    // Canvas Setup
+    const canvas = document.getElementById('visualizer');
+    const canvasCtx = canvas.getContext('2d');
+    let analyser, dataArray;
+
+    // Resize Canvas
+    function resize() {
+        canvas.width = window.innerWidth > 450 ? 450 : window.innerWidth;
+        canvas.height = window.innerHeight > 850 ? 850 : window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Scales (Hz) ---
+    const scales = {
+        romantic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25], // C Majorish
+        party: [196.00, 220.00, 261.63, 293.66, 392.00, 440.00], // G Minor Pentatonic ish
+        sad: [164.81, 196.00, 220.00, 261.63, 293.66], // E Minor
+        lofi: [261.63, 311.13, 349.23, 392.00] // Suspended
+    };
+
+    // --- Audio Engine ---
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+            
+            // Master Gain
+            const masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.5;
+            masterGain.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        }
+        if(audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playKick(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(analyser); // Connect to analyser for visualizer
+
+        osc.frequency.setValueAtTime(150, time);
+        osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+        
+        gain.gain.setValueAtTime(1, time);
+        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+
+        osc.start(time);
+        osc.stop(time + 0.5);
+    }
+
+    function playSnare(time) {
+        const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseBuffer.length; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const noiseFilter = audioCtx.createBiquadFilter();
+        noiseFilter.type = 'highpass';
+        noiseFilter.frequency.value = 1000;
+        const noiseGain = audioCtx.createGain();
+        
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(analyser);
+
+        noiseGain.gain.setValueAtTime(1, time);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+        
+        noise.start(time);
+    }
+
+    function playHihat(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 50; // Low square for body
+        // High frequency noise for chip
+        const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.05, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseBuffer.length; i++) { output[i] = Math.random() * 2 - 1; }
+        
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const noiseGain = audioCtx.createGain();
+        
+        noise.connect(noiseGain);
+        noiseGain.connect(analyser);
+
+        noiseGain.gain.setValueAtTime(0.3, time); // softer
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+
+        noise.start(time);
+    }
+
+    function playMelody(time, note) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = currentScale === 'lofi' ? 'triangle' : 'sawtooth';
+        osc.frequency.value = note;
+
+        // Filter for Indian sound (sitar-ish pluck)
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = currentScale === 'lofi' ? 1000 : 2000;
+        filter.Q.value = 5;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(analyser);
+
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(0.2, time + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.8);
+
+        osc.start(time);
+        osc.stop(time + 1);
+    }
+
+    // --- Sequencer ---
+
+    function scheduleNote(beatNumber, time) {
+        // 16th notes
+        const beatIndex = beatNumber % 16;
+        
+        // Basic Bollywood/Hip Hop Beat Pattern
+        // Kick on 1, 5, 9, 13 (Every quarter)
+        if (beatIndex % 4 === 0) {
+            playKick(time);
+            triggerVisualPulse();
+        }
+        
+        // Snare on 5, 13
+        if (beatIndex === 4 || beatIndex === 12) {
+            playSnare(time);
+            triggerVisualPulse();
+        }
+
+        // HiHats on off-beats
+        if (beatIndex % 2 !== 0) {
+            playHihat(time);
+        }
+
+        // Melody Generator
+        // Play a note every 4th 16th note (every quarter note) or randomly
+        if (beatNumber % 4 === 0) {
+            const scale = scales[currentScale];
+            const randomNote = scale[Math.floor(Math.random() * scale.length)];
+            // Occasionally jump an octave
+            const finalNote = Math.random() > 0.7 ? randomNote * 2 : randomNote;
+            playMelody(time, finalNote);
+        }
+
+        // Lyrics Sync (Word Chopping)
+        // Split lyrics by space or pipe. We map words to beats.
+        const lyrics = lyricsInput.value;
+        if (lyrics) {
+            // A simple logic: Every 4th beat, show next word/phrase
+            if (beatNumber % 8 === 0) { // Slow down word changes
+                updateLyricsDisplay();
+            }
+        }
+    }
+
+    function scheduler() {
+        while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+            scheduleNote(current16thNote, nextNoteTime);
+            
+            // Advance time
+            const secondsPerBeat = 60.0 / bpm;
+            nextNoteTime += 0.25 * secondsPerBeat; // Advance 16th note
+            current16thNote++;
+        }
+        timerID = window.setTimeout(scheduler, lookahead);
+    }
+
+    // --- Visuals & UI ---
+
+    function setScale(type) {
+        currentScale = type;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    function triggerVisualPulse() {
+        // We handle visual pulsing in the draw loop using the analyser data
+        // But we can add a flag if we want CSS animations
+    }
+
+    function updateLyricsDisplay() {
+        const lyrics = lyricsInput.value;
+        const words = lyrics.split(/[\|]/).map(s => s.trim());
+        
+        // Simple cycle based on 16th notes count
+        const beatCycle = 32; // 2 bars
+        const step = Math.floor(current16thNote / 4) % words.length;
+        
+        lyricsDisplay.classList.remove('active');
+        
+        setTimeout(() => {
+            lyricsDisplay.innerText = words[step] || "";
+            lyricsDisplay.classList.add('active');
+        }, 100);
+    }
+
+    function updateTimer() {
+        if (!isPlaying) return;
+        const elapsed = audioCtx.currentTime - startTime;
+        const remaining = Math.max(0, duration - elapsed);
+        
+        const secs = Math.floor(remaining);
+        const ms = Math.floor((remaining % 1) * 100);
+        
+        timerDisplay.innerText = `${secs.toString().padStart(2, '0')}:${ms.toString().padStart(2, '0')}`;
+        
+        if (remaining <= 0) {
+            stopPlayback();
+        } else {
+            requestAnimationFrame(updateTimer);
+        }
+    }
+
+    function draw() {
+        requestAnimationFrame(draw);
+        if(!analyser) return;
+
+        analyser.getByteFrequencyData(dataArray);
+
+        // Background Fade effect
+        canvasCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const bufferLength = analyser.frequencyBinCount;
+        const barWidth = (canvas.width / bufferLength) * 2.5;
+        let barHeight;
+        let x = 0;
+
+        // Draw Bars
+        for (let i = 0; i < bufferLength; i++) {
+            barHeight = dataArray[i] / 1.5;
+            
+            // Color Gradient based on frequency
+            const r = barHeight + (25 * (i/bufferLength));
+            const g = 250 * (i/bufferLength);
+            const b = 50;
+
+            canvasCtx.fillStyle = `rgb(${r},${g},${b})`;
+            canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+
+            x += barWidth + 1;
+        }
+
+        // Center Circle (Heartbeat)
+        const avg = dataArray.reduce((a,b)=>a+b) / bufferLength;
+        canvasCtx.beginPath();
+        canvasCtx.arc(canvas.width/2, canvas.height/2, avg/2, 0, 2*Math.PI);
+        canvasCtx.strokeStyle = `rgba(255, 255, 255, 0.1)`;
+        canvasCtx.lineWidth = 2;
+        canvasCtx.stroke();
+    }
+
+    // --- Interaction ---
+
+    function startPlayback() {
+        initAudio();
+        if (isPlaying) stopPlayback();
+        
+        isPlaying = true;
+        current16thNote = 0;
+        nextNoteTime = audioCtx.currentTime + 0.1;
+        startTime = audioCtx.currentTime;
+        
+        playBtn.innerText = "Generating...";
+        playBtn.style.opacity = 0.7;
+        recDot.style.display = "block";
+        lyricsDisplay.classList.add('active');
+
+        scheduler();
+        updateTimer();
+    }
+
+    function stopPlayback() {
+        isPlaying = false;
+        clearTimeout(timerID);
+        playBtn.innerText = "▶ Generate 15s";
+        playBtn.style.opacity = 1;
+        recDot.style.display = "none";
+        lyricsDisplay.classList.remove('active');
+        timerDisplay.innerText = "00:15";
+    }
+
+    function showExportTip() {
+        notification.classList.add('show');
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 3000);
+    }
+
+    // Listeners
+    playBtn.addEventListener('click', startPlayback);
+    stopBtn.addEventListener('click', stopPlayback);
+
+    bpmSlider.addEventListener('input', (e) => {
+        bpm = parseInt(e.target.value);
+        bpmVal.innerText = bpm;
+    });
+
+    reverbSlider.addEventListener('input', (e) => {
+        reverbVal = parseInt(e.target.value) / 100;
+        reverbValDisplay.innerText = e.target.value;
+    });
+
+    // Start Loop
+    draw();
+
+</script>
+
+</body>
+</html>
